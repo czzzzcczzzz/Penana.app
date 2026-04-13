@@ -6,6 +6,7 @@ import {
 import { styled } from 'nativewind';
 import { useRouter, Stack, useLocalSearchParams } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import i18n from '../i18n'; // 💡 確保引入了你的 i18n 配置文件
 
 const StyledView = styled(View);
 const StyledText = styled(Text);
@@ -14,21 +15,20 @@ export default function ApplyForm() {
   const router = useRouter();
   const { city } = useLocalSearchParams();
   
-  // --- 基礎信息 ---
+  // --- 狀態定義 (初始值使用翻譯，確保一致性) ---
   const [days, setDays] = useState(5);
   const [adults, setAdults] = useState(2);
   const [budget, setBudget] = useState('');
   
-  // --- 海報新增需求欄位 ---
-  const [travelMode, setTravelMode] = useState('高鐵'); // 出行方式
-  const [companionType, setCompanionType] = useState('朋友'); // 同行人員
-  const [hasSpecialCare, setHasSpecialCare] = useState(false); // 是否有老人小孩
-  const [travelStyle, setTravelStyle] = useState('佛系休閒'); // 個人偏好
-  const [mustVisit, setMustVisit] = useState(''); // 必打卡景點
-  const [diet, setDiet] = useState(''); // 飲食偏好
-  const [note, setNote] = useState(''); // 其他備註
+  const [travelMode, setTravelMode] = useState(i18n.t('m1')); // 高鐵/Train
+  const [companionType, setCompanionType] = useState(i18n.t('c3')); // 朋友/Friends
+  const [hasSpecialCare, setHasSpecialCare] = useState(false); 
+  const [travelStyle, setTravelStyle] = useState(i18n.t('s2')); // 佛系/Chill
+  const [mustVisit, setMustVisit] = useState(''); 
+  const [diet, setDiet] = useState(''); 
+  const [note, setNote] = useState(''); 
 
-  const [loginUser, setLoginUser] = useState('旅行者');
+  const [loginUser, setLoginUser] = useState(i18n.t('guest'));
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -39,60 +39,48 @@ export default function ApplyForm() {
 
   const handleSubmit = async () => {
     if (!budget) {
-      Alert.alert("提示", "請輸入大概預算，方便我們為您規劃喔！");
+      // 💡 彈窗也使用翻譯
+      Alert.alert(i18n.t('alertTitle'), i18n.t('budgetAlert'));
       return;
     }
 
     setLoading(true);
 
-    // 1. 構建詳細的訂單信息 (用於 Formspree 備份和 Tawk 發送)
+    // 💡 發送給定制師的 Summary 建議保持英文 Key，方便後台處理
     const rawSummary = `
-【專屬定制需求】
-目的地：${city || '未定'}
-出行時間：${days}天
-出行方式：${travelMode}
-出行人員：${adults}人 (${companionType}${hasSpecialCare ? '，含老人/小孩' : ''})
-個人偏好：${travelStyle}
-必打卡景點：${mustVisit || '無特別要求'}
-預算範圍：${budget}
-飲食偏好：${diet || '無特別忌口'}
-其他備註：${note || '無'}
+[Request Details]
+Dest: ${city || 'Global'}
+Days: ${days}
+Mode: ${travelMode}
+People: ${adults} (${companionType}${hasSpecialCare ? ' +Care' : ''})
+Style: ${travelStyle}
+Budget: ${budget}
+Note: ${note || 'None'}
     `.trim();
 
-    // 將換行替換為空格/逗號，防止 Tawk.to 的 JS 注入崩潰
     const safeSummary = rawSummary.replace(/\n/g, " | ").replace(/'/g, "\\'");
 
-    // 2. 靜默發送到 Formspree
+    // Formspree 發送
     try {
       fetch('https://formspree.io/f/mnjogjwj', {
         method: 'POST',
-        headers: {
-          'Accept': 'application/json',
-          'Content-Type': 'application/json'
-        },
+        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          "用戶名": loginUser,
-          "目的地": city || '未定',
-          "詳細需求": rawSummary // 郵件裡會保留完美的換行格式
+          "User": loginUser,
+          "City": city || 'Global',
+          "Summary": rawSummary
         })
       });
-    } catch (e) {
-      console.log("Formspree Send Error");
-    }
+    } catch (e) {}
 
-    // 3. 直接跳轉到 Tawk.to 聊天室
     router.push({
       pathname: '/chat',
-      params: { 
-        prefill: safeSummary, 
-        visitorName: loginUser 
-      }
+      params: { prefill: safeSummary, visitorName: loginUser }
     });
 
     setTimeout(() => setLoading(false), 500);
   };
 
-  // 輔助渲染標籤的組件，讓代碼更簡潔
   const renderTags = (options: string[], selected: string, onSelect: (val: string) => void) => (
     <StyledView className="flex-row flex-wrap mt-2">
       {options.map(opt => (
@@ -109,22 +97,24 @@ export default function ApplyForm() {
 
   return (
     <StyledView className="flex-1 bg-gray-50">
-      <Stack.Screen options={{ title: '定制您的專屬攻略', headerShown: true, headerShadowVisible: false, headerStyle: { backgroundColor: '#f9fafb' } }} />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} className="flex-1">
+      {/* 💡 頂部標題使用翻譯 */}
+      <Stack.Screen options={{ title: i18n.t('stepTitle'), headerShown: true, headerShadowVisible: false, headerStyle: { backgroundColor: '#f9fafb' } }} />
+      
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
         <ScrollView className="flex-1 px-5" showsVerticalScrollIndicator={false}>
           
           <StyledView className="py-4">
-            <StyledText className="text-2xl font-black text-gray-900">告訴我們您的想法</StyledText>
-            <StyledText className="text-gray-500 mt-1 font-bold">目的地：<StyledText className="text-red-500">{city || '全球'}</StyledText></StyledText>
+            <StyledText className="text-2xl font-black text-gray-900">{i18n.t('idea')}</StyledText>
+            <StyledText className="text-gray-500 mt-1 font-bold">{i18n.t('destination')}<StyledText className="text-red-500">{city || 'Global'}</StyledText></StyledText>
           </StyledView>
 
           {/* 模塊 1：基礎行程 */}
           <StyledView className="bg-white p-5 rounded-3xl mb-4 shadow-sm border border-gray-100">
-            <StyledText className="text-sm font-black text-gray-800 mb-4">📍 基礎行程</StyledText>
+            <StyledText className="text-sm font-black text-gray-800 mb-4">{i18n.t('baseInfo')}</StyledText>
             
             <StyledView className="flex-row justify-between mb-4">
               <StyledView className="w-[48%]">
-                <StyledText className="text-xs font-bold text-gray-400 mb-2">出遊天數</StyledText>
+                <StyledText className="text-xs font-bold text-gray-400 mb-2">{i18n.t('days')}</StyledText>
                 <StyledView className="flex-row justify-between items-center bg-gray-50 p-3 rounded-2xl">
                   <TouchableOpacity onPress={() => setDays(Math.max(1, days-1))}><StyledText className="text-lg font-bold text-gray-500">－</StyledText></TouchableOpacity>
                   <StyledText className="text-lg font-black">{days}</StyledText>
@@ -132,7 +122,7 @@ export default function ApplyForm() {
                 </StyledView>
               </StyledView>
               <StyledView className="w-[48%]">
-                <StyledText className="text-xs font-bold text-gray-400 mb-2">出行人數</StyledText>
+                <StyledText className="text-xs font-bold text-gray-400 mb-2">{i18n.t('people')}</StyledText>
                 <StyledView className="flex-row justify-between items-center bg-gray-50 p-3 rounded-2xl">
                   <TouchableOpacity onPress={() => setAdults(Math.max(1, adults-1))}><StyledText className="text-lg font-bold text-gray-500">－</StyledText></TouchableOpacity>
                   <StyledText className="text-lg font-black">{adults}</StyledText>
@@ -141,20 +131,21 @@ export default function ApplyForm() {
               </StyledView>
             </StyledView>
 
-            <StyledText className="text-xs font-bold text-gray-400 mt-2">出行方式</StyledText>
-            {renderTags(['高鐵', '飛機', '自駕', '包車'], travelMode, setTravelMode)}
+            <StyledText className="text-xs font-bold text-gray-400 mt-2">{i18n.t('mode')}</StyledText>
+            {/* 💡 標籤選項改為從 i18n 讀取 */}
+            {renderTags([i18n.t('m1'), i18n.t('m2'), i18n.t('m3'), i18n.t('m4')], travelMode, setTravelMode)}
           </StyledView>
 
           {/* 模塊 2：同行人員 */}
           <StyledView className="bg-white p-5 rounded-3xl mb-4 shadow-sm border border-gray-100">
-            <StyledText className="text-sm font-black text-gray-800 mb-2">👥 同行人員</StyledText>
-            {renderTags(['家庭', '情侶', '朋友', '單人'], companionType, setCompanionType)}
+            <StyledText className="text-sm font-black text-gray-800 mb-2">{i18n.t('companion')}</StyledText>
+            {renderTags([i18n.t('c1'), i18n.t('c2'), i18n.t('c3'), i18n.t('c4')], companionType, setCompanionType)}
             
             <TouchableOpacity 
               onPress={() => setHasSpecialCare(!hasSpecialCare)}
               className={`mt-3 p-3 rounded-xl border flex-row justify-between items-center ${hasSpecialCare ? 'bg-red-50 border-red-200' : 'bg-gray-50 border-gray-100'}`}
             >
-              <StyledText className={`font-bold text-sm ${hasSpecialCare ? 'text-red-500' : 'text-gray-500'}`}>👨‍👩‍👧‍👦 包含老人或小孩</StyledText>
+              <StyledText className={`font-bold text-sm ${hasSpecialCare ? 'text-red-500' : 'text-gray-500'}`}>{i18n.t('care')}</StyledText>
               <StyledView className={`w-5 h-5 rounded border items-center justify-center ${hasSpecialCare ? 'bg-red-500 border-red-500' : 'border-gray-300'}`}>
                 {hasSpecialCare && <StyledText className="text-white text-xs font-bold">✓</StyledText>}
               </StyledView>
@@ -163,12 +154,12 @@ export default function ApplyForm() {
 
           {/* 模塊 3：旅行風格與預算 */}
           <StyledView className="bg-white p-5 rounded-3xl mb-4 shadow-sm border border-gray-100">
-            <StyledText className="text-sm font-black text-gray-800 mb-2">✨ 旅行偏好</StyledText>
-            {renderTags(['特種兵暴走', '佛系休閒', '文化打卡', '美食探店', '重拍照'], travelStyle, setTravelStyle)}
+            <StyledText className="text-sm font-black text-gray-800 mb-2">{i18n.t('pref')}</StyledText>
+            {renderTags([i18n.t('s1'), i18n.t('s2'), i18n.t('s3'), i18n.t('s4'), i18n.t('s5')], travelStyle, setTravelStyle)}
 
-            <StyledText className="text-xs font-bold text-gray-400 mt-4 mb-2">預算範圍 (如：5000/人)</StyledText>
+            <StyledText className="text-xs font-bold text-gray-400 mt-4 mb-2">{i18n.t('budget')}</StyledText>
             <TextInput 
-              placeholder="請填寫預計花費..." 
+              placeholder={i18n.t('budgetPh')} 
               className="bg-gray-50 p-4 rounded-2xl font-bold text-gray-800" 
               value={budget} 
               onChangeText={setBudget} 
@@ -177,27 +168,27 @@ export default function ApplyForm() {
 
           {/* 模塊 4：具體細節 */}
           <StyledView className="bg-white p-5 rounded-3xl mb-8 shadow-sm border border-gray-100">
-            <StyledText className="text-sm font-black text-gray-800 mb-4">📝 具體細節</StyledText>
+            <StyledText className="text-sm font-black text-gray-800 mb-4">{i18n.t('detail')}</StyledText>
             
-            <StyledText className="text-xs font-bold text-gray-400 mb-2">必打卡景點 (選填)</StyledText>
+            <StyledText className="text-xs font-bold text-gray-400 mb-2">{i18n.t('must')}</StyledText>
             <TextInput 
-              placeholder="例如：想去廣州塔、長隆..." 
+              placeholder={i18n.t('mustPh')} 
               className="bg-gray-50 p-4 rounded-2xl font-bold text-gray-800 mb-4" 
               value={mustVisit} 
               onChangeText={setMustVisit} 
             />
 
-            <StyledText className="text-xs font-bold text-gray-400 mb-2">飲食偏好 (選填)</StyledText>
+            <StyledText className="text-xs font-bold text-gray-400 mb-2">{i18n.t('diet')}</StyledText>
             <TextInput 
-              placeholder="例如：無辣不歡、海鮮過敏..." 
+              placeholder={i18n.t('dietPh')} 
               className="bg-gray-50 p-4 rounded-2xl font-bold text-gray-800 mb-4" 
               value={diet} 
               onChangeText={setDiet} 
             />
 
-            <StyledText className="text-xs font-bold text-gray-400 mb-2">其他備註 (選填)</StyledText>
+            <StyledText className="text-xs font-bold text-gray-400 mb-2">{i18n.t('note')}</StyledText>
             <TextInput 
-              placeholder="有什麼想告訴定制師的..." 
+              placeholder={i18n.t('notePh')} 
               multiline 
               className="bg-gray-50 p-4 rounded-2xl font-bold text-gray-800 h-20" 
               textAlignVertical="top"
@@ -215,7 +206,7 @@ export default function ApplyForm() {
             {loading ? (
               <ActivityIndicator color="white" />
             ) : (
-              <StyledText className="text-white font-black text-lg tracking-widest">開始專屬定制</StyledText>
+              <StyledText className="text-white font-black text-lg tracking-widest">{i18n.t('submit')}</StyledText>
             )}
           </TouchableOpacity>
           

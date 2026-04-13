@@ -23,7 +23,8 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "package": "com.penana.travel"
+      "package": "com.penana.travel",
+      "permissions": [] 
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -32,6 +33,24 @@
       "eas": {
         "projectId": "f389d71c-ad58-489b-b455-ae6ac2fad253"
       }
-    }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-localization",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "kotlinVersion": "2.1.0",
+            "minSdkVersion": 24,
+            "compileSdkVersion": 35,
+            "targetSdkVersion": 35,
+            "packagingOptions": {
+              "pickFirst": ["**/libc++_shared.so"]
+            }
+          }
+        }
+      ]
+    ]
   }
 }
